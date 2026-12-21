@@ -86,19 +86,14 @@ export function RequestDetails() {
       <div className="request-overview">
         <ProcessingProgress stage={snapshot.stage} nextStep={nextStep}>
           {selectionIsComplete ? (
-            <div className="demo-payment">
-              <button
-                type="button"
-                aria-describedby="demo-payment-note"
-                aria-disabled={paymentPhase !== 'ready'}
-                onClick={startPayment}
-              >
-                {paymentButtonLabels[paymentPhase]}
-              </button>
-              <p id="demo-payment-note">
-                Учебная оплата. Деньги не списываются.
-              </p>
-            </div>
+            <button
+              className="demo-payment"
+              type="button"
+              aria-disabled={paymentPhase !== 'ready'}
+              onClick={startPayment}
+            >
+              {paymentButtonLabels[paymentPhase]}
+            </button>
           ) : (
             <SelectionProgress
               matchedCount={snapshot.matchedCount}

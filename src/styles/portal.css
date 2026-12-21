@@ -344,15 +344,8 @@ summary {
 }
 
 .demo-payment {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px 12px;
-  margin-block-start: 10px;
-}
-
-.demo-payment button {
   min-height: 44px;
+  margin-block-start: 10px;
   border: 0;
   border-radius: 8px;
   padding: 8px 14px;
@@ -364,19 +357,14 @@ summary {
   cursor: pointer;
 }
 
-.demo-payment button:not([aria-disabled='true']):hover {
+.demo-payment:not([aria-disabled='true']):hover {
   background: #193e9f;
 }
 
-.demo-payment button[aria-disabled='true'] {
+.demo-payment[aria-disabled='true'] {
   color: #233c76;
   background: #dce5ff;
   cursor: default;
-}
-
-.demo-payment p {
-  color: var(--muted);
-  font-size: 13px;
 }
 
 .summary-panel {
