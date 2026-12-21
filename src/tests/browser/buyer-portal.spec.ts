@@ -151,6 +151,11 @@ test('подбор запускается автоматически, меняе
 
   await page.clock.fastForward(3000);
   await expect(lastItem.getByText('В подборе', { exact: true })).toBeVisible();
+  await expect(
+    lastItem.getByText('Не нашли товар в наличии у поставщиков', {
+      exact: true,
+    }),
+  ).toHaveCount(0);
   await expect(progress).toHaveAttribute('value', '9');
   await expect(pay).toHaveCount(0);
   await downloadPdf(page, 'invoice-demo-partial.pdf');
@@ -159,11 +164,18 @@ test('подбор запускается автоматически, меняе
   await expect(
     stage.getByText('Подбор завершён', { exact: true }),
   ).toBeVisible();
-  await expect(lastItem.getByText('Подобрана', { exact: true })).toBeVisible();
+  await expect(
+    lastItem.getByText('Нет в наличии', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    lastItem.getByText('Не нашли товар в наличии у поставщиков', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(
     main.getByText('Итог по подобранным позициям', { exact: true }),
   ).toBeVisible();
-  await expect(main.getByText('137 586 ₽', { exact: true })).toBeVisible();
+  await expect(main.getByText('131 786 ₽', { exact: true })).toBeVisible();
   await expect(pay).toBeEnabled();
   await downloadPdf(page, 'invoice-demo-unpaid.pdf');
 
@@ -234,6 +246,14 @@ test('на узком экране читаются наименования и 
   await expect(unmatchedItem.getByText('Сумма', { exact: true })).toBeVisible();
 
   await page.clock.fastForward(22000);
+  await expect(
+    unmatchedItem.getByText('Нет в наличии', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    unmatchedItem.getByText('Не нашли товар в наличии у поставщиков', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(
     page
       .getByText('Муфта ПВХ соединительная для наружной канализации DN110', {

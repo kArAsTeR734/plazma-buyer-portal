@@ -1,10 +1,6 @@
 export type ProcessingStage =
   'received' | 'matching' | 'complete' | 'payment' | 'payment-complete';
 
-type UnmatchedItemStatus = 'pending' | 'matching' | 'unavailable';
-
-export type ItemStatus = UnmatchedItemStatus | 'matched';
-
 type RequestedItem = {
   id: number;
   clientName: string;
@@ -22,7 +18,11 @@ export type MatchedOrderItem = RequestedItem & {
 };
 
 export type OrderItem =
-  MatchedOrderItem | (RequestedItem & { status: UnmatchedItemStatus });
+  | MatchedOrderItem
+  | (RequestedItem & { status: 'pending' | 'matching' })
+  | (RequestedItem & { status: 'unavailable'; reason: string });
+
+export type ItemStatus = OrderItem['status'];
 
 export type OrderPayer = {
   name: string;

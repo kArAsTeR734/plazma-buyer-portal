@@ -104,18 +104,19 @@ for (const [filename, stage, paymentStatus] of [
     assert.match(content, /Учебный счёт/u);
     assert.doesNotMatch(content, /DEMO-853933/u);
     assert.ok(content.includes(`Статус оплаты ${stage} ${paymentStatus}`));
-    assert.match(content, /Подобрано 10 из 10/u);
-    assert.equal(content.match(/Подобрана/gu)?.length, 10);
+    assert.match(content, /Подобрано 9 из 10/u);
+    assert.equal(content.match(/Подобрана/gu)?.length, 9);
     assert.match(
       content,
       /Клапан обратный DN110\s+2 шт\.\s+8 621 ₽\s+17 242 ₽/u,
     );
     assert.match(
       content,
-      /Тройник DN160\/110 45°\s+4 шт\.\s+1 450 ₽\s+5 800 ₽\s+Подобрана/u,
+      /Тройник DN160\/110 45°\s+4 шт\.\s+—\s+—\s+Нет в наличии/u,
     );
-    assert.match(content, /Итог по подобранным позициям\s+137 586 ₽/u);
+    assert.match(content, /Итог по подобранным позициям\s+131 786 ₽/u);
     assert.match(content, /ООО Учебный покупатель/u);
     assert.doesNotMatch(content, /Ожидает подбора|Итого к оплате/u);
+    assert.doesNotMatch(content, /Не нашли товар в наличии у поставщиков/u);
   });
 }

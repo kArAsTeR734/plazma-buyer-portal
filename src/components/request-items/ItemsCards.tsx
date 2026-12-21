@@ -18,7 +18,7 @@ export function ItemsCards({
                 <span className="visually-hidden">Позиция </span>
                 {formatNumber(item.id)}
               </span>
-              <PositionStatus status={item.status} />
+              <PositionStatus item={item} />
             </div>
             <div>
               <p className="item-card__label">Исходная позиция</p>

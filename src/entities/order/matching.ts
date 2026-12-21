@@ -1,4 +1,4 @@
-import { lastDemoOffer, orderFixture } from './data.ts';
+import { orderFixture } from './data.ts';
 import type { OrderItem } from './types.ts';
 
 export const selectionStartsAtSecond = 4;
@@ -43,20 +43,21 @@ export function getItemsAt(second: number): readonly OrderItem[] {
       };
     }
 
-    const offer =
-      source.id === 10 && source.status === 'pending'
-        ? {
-            ...lastDemoOffer,
-            lineTotalKopecks: quantity * lastDemoOffer.unitPriceKopecks,
-          }
-        : source;
+    if (source.status === 'pending') {
+      return {
+        ...requested,
+        status: 'unavailable',
+        reason: 'Не нашли товар в наличии у поставщиков',
+      };
+    }
+
     const {
       supplierName,
       supplierSku,
       unitPriceKopecks,
       lineTotalKopecks,
       shippingEta,
-    } = offer;
+    } = source;
 
     if (
       supplierName === null ||

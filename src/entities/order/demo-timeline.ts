@@ -46,7 +46,7 @@ const matchingLastItem = createSnapshot({
 
 const paymentReady = createSnapshot({
   stage: 'complete',
-  nextStep: 'Счёт готов. Можно запустить учебную оплату',
+  nextStep: 'Можно оплатить учебный счёт на 9 подобранных позиций',
   payment: issuedInvoice('unpaid'),
   filename: 'invoice-demo-unpaid.pdf',
   second: selectionEndsAtSecond,

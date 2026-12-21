@@ -1,15 +1,24 @@
 import {
   itemStatusLabels,
-  type ItemStatus,
   type MatchedOrderItem,
+  type OrderItem,
 } from '../../entities/order';
 import { formatMoney } from '../../shared/format';
 
-export function PositionStatus({ status }: { status: ItemStatus }) {
-  return (
-    <span className="status-pill" data-status={status}>
-      {itemStatusLabels[status]}
+export function PositionStatus({ item }: { item: OrderItem }) {
+  const badge = (
+    <span className="status-pill" data-status={item.status}>
+      {itemStatusLabels[item.status]}
     </span>
+  );
+
+  if (item.status !== 'unavailable') return badge;
+
+  return (
+    <div className="position-status">
+      {badge}
+      <p className="position-status__reason">{item.reason}</p>
+    </div>
   );
 }
 

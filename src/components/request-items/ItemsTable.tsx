@@ -75,7 +75,7 @@ export function ItemsTable({
                   />
                 </td>
                 <td>
-                  <PositionStatus status={item.status} />
+                  <PositionStatus item={item} />
                 </td>
                 <td className="numeric-cell line-total">
                   <ItemPrice
