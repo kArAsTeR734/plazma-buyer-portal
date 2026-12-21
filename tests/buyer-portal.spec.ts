@@ -98,11 +98,15 @@ test('на узком экране обе товарные строки чита
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/');
 
-  await expect(page.getByText('Муфта DN110', { exact: true })).toBeVisible();
   await expect(
-    page.getByText('Муфта ПВХ соединительная для наружной канализации DN110', {
-      exact: true,
-    }),
+    page.getByText('Муфта DN110', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByText('Муфта ПВХ соединительная для наружной канализации DN110', {
+        exact: true,
+      })
+      .filter({ visible: true }),
   ).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Скачать заявку PDF' }),
