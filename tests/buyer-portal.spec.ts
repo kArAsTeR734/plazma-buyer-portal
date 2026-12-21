@@ -18,7 +18,9 @@ test('покупатель видит исходную заявку и рекв�
     page.getByRole('row', { name: /Тройник DN160\/110 45°/ }),
   ).toHaveText(/Ожидает подбора/);
 
-  const payer = page.getByText('Реквизиты плательщика', { exact: true });
+  const payer = page
+    .locator('summary')
+    .filter({ hasText: 'Реквизиты плательщика' });
   await payer.focus();
   await expect(payer).toBeFocused();
   await payer.press('Enter');
@@ -35,6 +37,7 @@ test('переключатель связывает показанный сце�
 }) => {
   await page.goto('/');
   const select = page.getByRole('combobox', { name: 'Сценарий демо' });
+  const main = page.getByRole('main');
   const downloadLink = page.getByRole('link', { name: 'Скачать заявку PDF' });
   await expect(select).toHaveValue('invoice-ready');
 
@@ -64,7 +67,7 @@ test('переключатель связывает показанный сце�
 
   for (const { id, filename, detail } of cases) {
     await select.selectOption(id);
-    await expect(page.getByText(detail, { exact: true }).first()).toBeVisible();
+    await expect(main.getByText(detail, { exact: true }).first()).toBeVisible();
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
