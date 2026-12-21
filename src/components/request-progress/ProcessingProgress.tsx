@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { processingStages, type ProcessingStage } from '../shared/order';
+import { processingStages, type ProcessingStage } from '../../entities/order';
 
 type ProcessingProgressProps = {
   stage: ProcessingStage;

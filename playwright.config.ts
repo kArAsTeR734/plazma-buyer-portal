@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const baseURL = 'http://127.0.0.1:4173';
 
 export default defineConfig({
-  testDir: './src/tests',
+  testDir: './src/tests/browser',
   use: { baseURL },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {

@@ -1,4 +1,4 @@
-import { formatNumber } from '../shared/format';
+import { formatNumber } from '../../shared/format';
 
 type SelectionProgressProps = {
   matchedCount: number;

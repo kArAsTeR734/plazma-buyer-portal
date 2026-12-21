@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const materials = new URL('../../public/materials/', import.meta.url);
+const materials = new URL('../../../public/materials/', import.meta.url);
 
 function materialPath(filename: string): string {
   return fileURLToPath(new URL(filename, materials));
@@ -30,7 +30,7 @@ function pdfText(filename: string): string {
 test('исходный учебный счёт скачивается без изменений', async () => {
   const [download, original] = await Promise.all([
     readFile(materialPath('invoice-demo.pdf')),
-    readFile(new URL('../../task-data/invoice-demo.pdf', import.meta.url)),
+    readFile(new URL('../../../task-data/invoice-demo.pdf', import.meta.url)),
   ]);
   assert.deepEqual(download, original);
 });

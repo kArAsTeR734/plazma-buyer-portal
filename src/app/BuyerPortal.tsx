@@ -1,7 +1,7 @@
-import { PayerDetails } from '../components/PayerDetails';
-import { PortalHeader } from '../components/PortalHeader';
-import { RequestDetails } from '../components/RequestDetails';
-import { received } from '../shared/order';
+import { PayerDetails } from '../components/payer-details/PayerDetails';
+import { PortalHeader } from '../components/portal-header/PortalHeader';
+import { RequestDetails } from '../components/request-details/RequestDetails';
+import { received } from '../entities/order';
 
 export function BuyerPortal() {
   return (

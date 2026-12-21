@@ -1,5 +1,5 @@
-import type { OrderSnapshot } from '../shared/order';
-import { formatMoney } from '../shared/format';
+import type { OrderSnapshot } from '../../entities/order';
+import { formatMoney } from '../../shared/format';
 
 export function RequestSummary({ snapshot }: { snapshot: OrderSnapshot }) {
   const {

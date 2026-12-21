@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm run build && playwright test"
+    "test": "npm run build && playwright test",
+    "test:pdf": "node --test src/tests/pdf/check-materials.test.ts",
+    "generate:pdf": "node src/utils/pdf/generate-materials.ts"
   },
   "dependencies": {
     "react": "^19.2.0",

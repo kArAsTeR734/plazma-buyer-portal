@@ -1,0 +1,95 @@
+.summary-panel {
+  --focus: #c1d0ff;
+  color: #fff;
+  background: #172a48;
+}
+
+.summary-panel h2 {
+  color: #d8e2f6;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.summary-amount,
+.summary-empty {
+  margin-block: 3px 4px;
+  font-size: clamp(26px, 3.4vw, 42px);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-empty {
+  font-size: 29px;
+}
+
+.summary-note {
+  color: #c4d2ec;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.summary-document {
+  display: grid;
+  gap: 6px;
+  margin-block-start: 16px;
+  border-top: 1px solid #41516d;
+  padding-block-start: 13px;
+}
+
+.summary-payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-block-end: 7px;
+  font-size: 13px;
+}
+
+.summary-payment > span:first-child {
+  color: #d8e2f6;
+}
+
+.download-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #5279e6;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: white;
+  background: #345bca;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.download-link:hover {
+  background: #2b50bd;
+}
+
+.download-link:active {
+  background: #21419c;
+}
+
+.download-icon {
+  display: block;
+  width: 13px;
+  height: 17px;
+  flex: none;
+  border-bottom: 1.5px solid currentColor;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 13px;
+  text-align: center;
+}
+
+@media (max-width: 730px) {
+  .summary-amount {
+    font-size: 37px;
+  }
+}

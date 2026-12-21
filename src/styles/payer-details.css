@@ -1,0 +1,68 @@
+.payer-details {
+  margin-block-start: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.payer-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-radius: calc(var(--radius) - 1px);
+  padding: 17px 19px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.payer-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.payer-details summary:hover {
+  color: var(--accent);
+  background: #f4f6fc;
+}
+
+.payer-details summary::after {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-inline-end: 3px;
+  transform: translateY(-2px) rotate(45deg);
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  content: '';
+}
+
+.payer-details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.payer-details__body {
+  border-top: 1px solid var(--line);
+  padding: 17px 19px;
+}
+
+.payer-details__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px 18px;
+}
+
+.payer-details__fields dd {
+  overflow-wrap: anywhere;
+}
+
+.payer-details__fields dt,
+.payer-details__body p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.payer-details__body p {
+  margin-block-start: 14px;
+}
