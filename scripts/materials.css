@@ -1,0 +1,184 @@
+@page {
+  size: A4;
+  margin: 13mm 13mm 12mm;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #172436;
+  font:
+    10.5pt/1.35 Arial,
+    'Liberation Sans',
+    sans-serif;
+}
+
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+.document-header {
+  border-top: 3pt solid #144862;
+  padding-top: 13pt;
+}
+
+.document-type {
+  color: #144862;
+  font-weight: bold;
+}
+
+h1 {
+  margin-top: 3pt;
+  font-size: 24pt;
+  line-height: 1.15;
+}
+
+.document-status {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7pt 15pt;
+  margin-top: 14pt;
+  padding: 9pt 12pt;
+  background: #edf4f7;
+  break-inside: avoid;
+}
+
+dt {
+  color: #475b70;
+  font-size: 9pt;
+}
+
+dd {
+  margin-top: 2pt;
+  font-weight: bold;
+}
+
+.next-step {
+  grid-column: 1 / -1;
+}
+
+.payer {
+  margin-top: 9pt;
+  color: #475b70;
+  font-size: 9pt;
+}
+
+.payer strong {
+  color: #172436;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 17pt;
+  margin-bottom: 5pt;
+  break-after: avoid;
+}
+
+h2 {
+  font-size: 13pt;
+}
+
+.section-header p {
+  color: #475b70;
+  font-size: 9.5pt;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9pt;
+  line-height: 1.25;
+}
+
+tr {
+  border-bottom: 0.6pt solid #d5dfe6;
+  break-inside: avoid;
+}
+
+th,
+td {
+  padding: 3.25pt 4pt;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #edf4f7;
+  font-size: 8.5pt;
+}
+
+.number {
+  width: 5%;
+  color: #475b70;
+}
+
+.quantity {
+  width: 12%;
+  white-space: nowrap;
+}
+
+.status {
+  width: 21%;
+}
+
+.with-offers .quantity {
+  width: 9%;
+}
+
+.with-offers .status {
+  width: 15%;
+}
+
+.money {
+  width: 12%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.offer {
+  margin-top: 1pt;
+}
+
+.offer-details {
+  margin-top: 1pt;
+  color: #475b70;
+  font-size: 8pt;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12pt;
+  margin-top: 12pt;
+  padding: 8pt 0;
+  border-bottom: 0.6pt solid #d5dfe6;
+  break-inside: avoid;
+}
+
+.total p {
+  margin-top: 2pt;
+  color: #475b70;
+  font-size: 9pt;
+}
+
+.total-price {
+  align-self: baseline;
+  font-size: 14pt;
+  white-space: nowrap;
+}
+
+footer {
+  padding-top: 8pt;
+  color: #475b70;
+  font-size: 9pt;
+  break-inside: avoid;
+}
