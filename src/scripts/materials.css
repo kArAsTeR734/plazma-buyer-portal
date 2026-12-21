@@ -122,19 +122,11 @@ th {
 }
 
 .quantity {
-  width: 12%;
+  width: 9%;
   white-space: nowrap;
 }
 
 .status {
-  width: 21%;
-}
-
-.with-offers .quantity {
-  width: 9%;
-}
-
-.with-offers .status {
   width: 15%;
 }
 

@@ -42,38 +42,47 @@ test('полученная заявка содержит все позиции �
     /Этап заявки Счёт Заявка получена Счёт ещё не выставлен/u,
   );
   assert.match(content, /Подобрано 0 из 10/u);
+  assert.match(content, /Труба НПВХ для наружной канализации SN4 Ду110,/u);
+  assert.match(content, /8 шт\.\s+—\s+—\s+Ожидает/u);
+  assert.match(content, /Цена за ед\. Сумма/u);
   assert.match(
     content,
-    /Труба НПВХ для наружной канализации SN4 Ду110, 3 м\s+8 шт\./u,
+    /Тройник DN160\/110 45°\s+4 шт\.\s+—\s+—\s+Ожидает подбора/u,
   );
-  assert.match(content, /Тройник DN160\/110 45°\s+4 шт\./u);
-  assert.equal(content.match(/Ожидает подбора/gu)?.length, 10);
+  assert.equal(content.match(/Ожидает/gu)?.length, 10);
+  assert.equal(content.match(/— —/gu)?.length, 10);
   assert.match(content, /Цены ещё уточняются/u);
   assert.doesNotMatch(content, /₽|Sinikon/u);
 });
 
-test('первая партия в подборе без цен', () => {
-  const content = pdfText('order-853933-matching-0.pdf');
-  assert.match(content, /Подбираем товары Счёт ещё не выставлен/u);
-  assert.match(content, /Подобрано 0 из 10/u);
-  assert.equal(content.match(/В подборе/gu)?.length, 3);
-  assert.equal(content.match(/Ожидает подбора/gu)?.length, 7);
-  assert.doesNotMatch(content, /₽|Sinikon/u);
-});
-
-for (const [matched, total] of [
-  [3, '50 184 ₽'],
-  [6, '64 324 ₽'],
+for (const [second, matched, matching, total] of [
+  [4, 0, 1, null],
+  [5, 0, 2, null],
+  [6, 1, 2, '16 304 ₽'],
+  [7, 2, 2, '45 264 ₽'],
+  [8, 3, 2, '50 184 ₽'],
+  [9, 4, 2, '54 734 ₽'],
+  [10, 5, 2, '60 614 ₽'],
+  [11, 6, 2, '64 324 ₽'],
+  [12, 7, 2, '65 844 ₽'],
+  [13, 8, 1, '114 544 ₽'],
 ] as const) {
-  test(`после подбора ${matched} позиций PDF показывает предварительный итог`, () => {
-    const content = pdfText(`order-853933-matching-${matched}.pdf`);
+  test(`PDF на ${second} секунде отражает ${matched} готовых предложений и ${matching} в подборе`, () => {
+    const content = pdfText(`order-853933-matching-${second}s.pdf`);
     assert.match(content, /Подбираем товары Счёт ещё не выставлен/u);
     assert.ok(content.includes(`Подобрано ${matched} из 10`));
-    assert.equal(content.match(/Подобрана/gu)?.length, matched);
-    assert.equal(content.match(/В подборе/gu)?.length, 3);
-    assert.match(content, /Труба ПВХ Sinikon DN110×3,2 SN4, 3000 мм/u);
-    assert.match(content, /2 038 ₽\s+16 304 ₽/u);
-    assert.ok(content.includes(`Предварительный итог ${total}`));
+    assert.equal((content.match(/Подобрана/gu) ?? []).length, matched);
+    assert.equal(content.match(/В подборе/gu)?.length, matching);
+    assert.equal(
+      content.match(/— — (?:В подборе|Ожидает подбора)/gu)?.length,
+      10 - matched,
+    );
+    if (total) {
+      assert.match(content, /2 038 ₽\s+16 304 ₽/u);
+      assert.ok(content.includes(`Предварительный итог ${total}`));
+    } else {
+      assert.doesNotMatch(content, /₽|Sinikon/u);
+    }
   });
 }
 
@@ -81,7 +90,7 @@ test('в счёте на девять позиций виден подбор п�
   const content = pdfText('invoice-demo-partial.pdf');
   assert.match(content, /Статус оплаты Подбираем товары Не оплачено/u);
   assert.match(content, /Подобрано 9 из 10/u);
-  assert.match(content, /Тройник DN160\/110 45°\s+4 шт\.\s+В подборе/u);
+  assert.match(content, /Тройник DN160\/110 45°\s+4 шт\.\s+—\s+—\s+В подборе/u);
   assert.match(content, /Предварительный итог\s+131 786 ₽/u);
 });
 

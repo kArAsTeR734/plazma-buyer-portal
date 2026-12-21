@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
+async function openDemo(page: Page) {
+  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+  await page.goto('/');
+}
+
 async function downloadPdf(page: Page, filename: string) {
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -15,8 +21,7 @@ async function downloadPdf(page: Page, filename: string) {
 test('покупатель видит полученную заявку и реквизиты плательщика', async ({
   page,
 }) => {
-  await page.clock.install();
-  await page.goto('/');
+  await openDemo(page);
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     /Заявка\s+№\s*853933/,
@@ -49,17 +54,25 @@ test('покупатель видит полученную заявку и ре�
   await expect(
     page.getByText('buyer@example.com', { exact: true }),
   ).toBeVisible();
+  const progressCard = await page
+    .getByRole('region', { name: 'Обработка заявки' })
+    .boundingBox();
+  const totalCard = await page
+    .getByRole('region', { name: 'Предварительный итог' })
+    .boundingBox();
+  expect(totalCard?.height).toBeLessThan(progressCard?.height ?? 0);
 });
 
 test('подбор запускается автоматически, меняет строки, сумму и скачиваемый PDF', async ({
   page,
 }) => {
-  await page.clock.install();
-  await page.goto('/');
+  await openDemo(page);
   const main = page.getByRole('main');
   const stage = main.locator('[aria-current="step"]');
   const progress = page.getByRole('progressbar', { name: 'Подбор товаров' });
   const firstItem = page.getByRole('row', { name: /Труба НПВХ для наружной/ });
+  const secondItem = page.getByRole('row', { name: /Труба НПВХ SN4 Ду110/ });
+  const thirdItem = page.getByRole('row', { name: /Отвод DN110 45°/ });
   const lastItem = page.getByRole('row', { name: /Тройник DN160\/110 45°/ });
   const pay = page.getByRole('button', { name: 'Оплатить в демо' });
 
@@ -70,23 +83,58 @@ test('подбор запускается автоматически, меняе
   await expect(pay).toHaveCount(0);
   await downloadPdf(page, 'order-853933-received.pdf');
 
-  await page.clock.fastForward(4100);
+  await page.clock.fastForward(4000);
   await expect(
     stage.getByText('Подбираем товары', { exact: true }),
   ).toBeVisible();
   await expect(firstItem.getByText('В подборе', { exact: true })).toBeVisible();
-  await downloadPdf(page, 'order-853933-matching-0.pdf');
+  await expect(
+    secondItem.getByText('Ожидает подбора', { exact: true }),
+  ).toBeVisible();
+  await downloadPdf(page, 'order-853933-matching-4s.pdf');
 
-  await page.clock.fastForward(3000);
+  await page.clock.fastForward(1000);
+  await expect(firstItem.getByText('В подборе', { exact: true })).toBeVisible();
+  await expect(
+    secondItem.getByText('В подборе', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    thirdItem.getByText('Ожидает подбора', { exact: true }),
+  ).toBeVisible();
+  await expect(progress).toHaveAttribute('value', '0');
+  await downloadPdf(page, 'order-853933-matching-5s.pdf');
+
+  await page.clock.fastForward(1000);
   await expect(firstItem.getByText('Подобрана', { exact: true })).toBeVisible();
+  await expect(
+    secondItem.getByText('В подборе', { exact: true }),
+  ).toBeVisible();
+  await expect(thirdItem.getByText('В подборе', { exact: true })).toBeVisible();
+  await expect(progress).toHaveAttribute('value', '1');
+  const preliminaryTotal = main.getByRole('region', {
+    name: 'Предварительный итог',
+  });
+  await expect(
+    preliminaryTotal.getByText('16 304 ₽', { exact: true }),
+  ).toBeVisible();
+  await downloadPdf(page, 'order-853933-matching-6s.pdf');
+
+  await page.clock.fastForward(1000);
+  await expect(
+    secondItem.getByText('Подобрана', { exact: true }),
+  ).toBeVisible();
+  await expect(progress).toHaveAttribute('value', '2');
+  await expect(main.getByText('45 264 ₽', { exact: true })).toBeVisible();
+
+  await page.clock.fastForward(1000);
   await expect(progress).toHaveAttribute('value', '3');
   await expect(main.getByText('50 184 ₽', { exact: true })).toBeVisible();
-  await downloadPdf(page, 'order-853933-matching-3.pdf');
+  await downloadPdf(page, 'order-853933-matching-8s.pdf');
 
   await page.clock.fastForward(3000);
   await expect(progress).toHaveAttribute('value', '6');
   await expect(main.getByText('64 324 ₽', { exact: true })).toBeVisible();
-  await downloadPdf(page, 'order-853933-matching-6.pdf');
+  await downloadPdf(page, 'order-853933-matching-11s.pdf');
 
   await page.clock.fastForward(3000);
   await expect(progress).toHaveAttribute('value', '9');
@@ -101,7 +149,7 @@ test('подбор запускается автоматически, меняе
   const original = await downloadPdf(page, 'invoice-demo.pdf');
   expect(original).toEqual(await readFile('task-data/invoice-demo.pdf'));
 
-  await page.clock.fastForward(4000);
+  await page.clock.fastForward(3000);
   await expect(lastItem.getByText('В подборе', { exact: true })).toBeVisible();
   await expect(progress).toHaveAttribute('value', '9');
   await expect(pay).toHaveCount(0);
@@ -128,8 +176,7 @@ test('подбор запускается автоматически, меняе
 test('демо-оплата движется по шкале и обновляет скачиваемый счёт', async ({
   page,
 }) => {
-  await page.clock.install();
-  await page.goto('/');
+  await openDemo(page);
   await page.clock.fastForward(22000);
 
   const progress = page.getByRole('region', { name: 'Обработка заявки' });
@@ -170,8 +217,7 @@ test('на узком экране читаются наименования и 
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.clock.install();
-  await page.goto('/');
+  await openDemo(page);
 
   await expect(
     page.getByText('Муфта DN110', { exact: true }).filter({ visible: true }),

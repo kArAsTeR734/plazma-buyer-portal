@@ -153,6 +153,7 @@ summary {
 .request-overview {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: start;
   gap: 18px;
 }
 

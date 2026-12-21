@@ -23,17 +23,13 @@ function escapeHtml(text: string): string {
     .replaceAll('>', '&gt;');
 }
 
-function renderItem(
-  item: OrderItem,
-  hasOffers: boolean,
-  currency: string,
-): string {
+function renderItem(item: OrderItem, currency: string): string {
   const offer = item.status === 'matched' ? item : null;
   const details = offer
     ? [offer.supplierSku, offer.shippingEta].filter(Boolean).join(' · ')
     : '';
-  const price = offer ? formatMoney(offer.unitPriceKopecks, currency) : '';
-  const amount = offer ? formatMoney(offer.lineTotalKopecks, currency) : '';
+  const price = offer ? formatMoney(offer.unitPriceKopecks, currency) : '—';
+  const amount = offer ? formatMoney(offer.lineTotalKopecks, currency) : '—';
 
   return `<tr>
     <td class="number">${item.id}</td>
@@ -43,7 +39,8 @@ function renderItem(
       ${details ? `<div class="offer-details">${escapeHtml(details)}</div>` : ''}
     </td>
     <td class="quantity">${item.quantity} ${escapeHtml(item.unit)}</td>
-    ${hasOffers ? `<td class="money">${price}</td><td class="money">${amount}</td>` : ''}
+    <td class="money">${price}</td>
+    <td class="money">${amount}</td>
     <td class="status">${itemStatusLabels[item.status]}</td>
   </tr>`;
 }
@@ -113,17 +110,18 @@ function renderDocument(snapshot: OrderSnapshot): string {
       <h2>Позиции заявки</h2>
       <p>Подобрано ${matchedCount} из ${totalCount}</p>
     </div>
-    <table aria-label="Позиции заявки"${hasOffers ? ' class="with-offers"' : ''}>
+    <table aria-label="Позиции заявки">
       <thead>
         <tr>
           <th class="number" scope="col">№</th>
           <th scope="col">Исходная позиция${hasOffers ? ' / Предложенный товар' : ''}</th>
           <th class="quantity" scope="col">Кол-во</th>
-          ${hasOffers ? '<th class="money" scope="col">Цена за ед.</th><th class="money" scope="col">Сумма</th>' : ''}
+          <th class="money" scope="col">Цена за ед.</th>
+          <th class="money" scope="col">Сумма</th>
           <th class="status" scope="col">Статус</th>
         </tr>
       </thead>
-      <tbody>${items.map((item) => renderItem(item, hasOffers, currency)).join('')}</tbody>
+      <tbody>${items.map((item) => renderItem(item, currency)).join('')}</tbody>
     </table>
     <section class="total" aria-label="Итог по заявке">
       <div><strong>${totalLabel}</strong>${totalNote ? `<p>${totalNote}</p>` : ''}</div>

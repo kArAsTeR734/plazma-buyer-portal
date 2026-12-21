@@ -88,10 +88,27 @@ type SnapshotDefinition = Pick<
   'stage' | 'nextStep' | 'payment'
 > & {
   filename: string;
-  matched: number;
-  matching?: number;
+  second: number;
   originalDocument?: boolean;
 };
+
+export const selectionStartsAtSecond = 4;
+export const selectionEndsAtSecond = 21;
+const lastItemStartsAtSecond = 17;
+const secondsPerItem = 2;
+
+const initialOfferSchedule = order.items.slice(0, -1).map((_, index) => {
+  const startsAt = selectionStartsAtSecond + index;
+  return { startsAt, readyAt: startsAt + secondsPerItem };
+});
+
+const partialInvoiceAtSecond =
+  selectionStartsAtSecond + initialOfferSchedule.length - 1 + secondsPerItem;
+
+const matchingSchedule = [
+  ...initialOfferSchedule,
+  { startsAt: lastItemStartsAtSecond, readyAt: selectionEndsAtSecond },
+];
 
 const notIssuedInvoice: Payment = {
   status: 'not-issued',
@@ -118,19 +135,19 @@ const lastDemoOffer = {
 
 function createSnapshot({
   filename,
-  matched,
-  matching = 0,
+  second,
   originalDocument = false,
   ...definition
 }: SnapshotDefinition): OrderSnapshot {
   const items = order.items.map((source, index): OrderItem => {
     const { id, clientName, quantity, unit } = source;
     const requested = { id, clientName, quantity, unit };
+    const { startsAt, readyAt } = matchingSchedule[index];
 
-    if (index >= matched) {
+    if (second < readyAt) {
       return {
         ...requested,
-        status: index < matched + matching ? 'matching' : 'pending',
+        status: second < startsAt ? 'pending' : 'matching',
       };
     }
 
@@ -207,17 +224,16 @@ export const received = createSnapshot({
   nextStep: 'Компания начнёт подбор',
   payment: notIssuedInvoice,
   filename: `order-${order.number}-received.pdf`,
-  matched: 0,
+  second: 0,
 });
 
-function matchingBatch(matched: number, matching: number) {
+function matchingDraft(second: number) {
   return createSnapshot({
     stage: 'matching',
     nextStep: 'Компания подбирает товары для заявки',
     payment: notIssuedInvoice,
-    filename: `order-${order.number}-matching-${matched}.pdf`,
-    matched,
-    matching,
+    filename: `order-${order.number}-matching-${second}s.pdf`,
+    second,
   });
 }
 
@@ -227,7 +243,7 @@ const partialInvoice = createSnapshot({
   payment: issuedInvoice('unpaid'),
   filename: order.invoice.filename,
   originalDocument: true,
-  matched: 9,
+  second: partialInvoiceAtSecond,
 });
 
 const matchingLastItem = createSnapshot({
@@ -235,8 +251,7 @@ const matchingLastItem = createSnapshot({
   nextStep: 'Компания подбирает товар для последней позиции',
   payment: issuedInvoice('unpaid'),
   filename: 'invoice-demo-partial.pdf',
-  matched: 9,
-  matching: 1,
+  second: lastItemStartsAtSecond,
 });
 
 const paymentReady = createSnapshot({
@@ -244,7 +259,7 @@ const paymentReady = createSnapshot({
   nextStep: 'Счёт готов. Можно запустить учебную оплату',
   payment: issuedInvoice('unpaid'),
   filename: 'invoice-demo-unpaid.pdf',
-  matched: order.items.length,
+  second: selectionEndsAtSecond,
 });
 
 export const paymentProcessing = createSnapshot({
@@ -252,7 +267,7 @@ export const paymentProcessing = createSnapshot({
   nextStep: 'Компания проверяет платёж. Это займёт несколько секунд',
   payment: issuedInvoice('processing'),
   filename: 'invoice-demo-processing.pdf',
-  matched: order.items.length,
+  second: selectionEndsAtSecond,
 });
 
 export const paid = createSnapshot({
@@ -260,19 +275,25 @@ export const paid = createSnapshot({
   nextStep: 'Платёж подтверждён. Можно скачать заявку с обновлённым счётом',
   payment: issuedInvoice('paid'),
   filename: 'invoice-demo-paid.pdf',
-  matched: order.items.length,
+  second: selectionEndsAtSecond,
 });
 
-export const selectionStartsAtSecond = 4;
-export const selectionEndsAtSecond = 21;
+const draftTimes = Array.from(
+  new Set(
+    initialOfferSchedule.flatMap(({ startsAt, readyAt }) => [
+      startsAt,
+      readyAt,
+    ]),
+  ),
+)
+  .filter((second) => second < partialInvoiceAtSecond)
+  .sort((left, right) => left - right);
 
 const selectionTimeline = [
   { second: 0, snapshot: received },
-  { second: selectionStartsAtSecond, snapshot: matchingBatch(0, 3) },
-  { second: 7, snapshot: matchingBatch(3, 3) },
-  { second: 10, snapshot: matchingBatch(6, 3) },
-  { second: 13, snapshot: partialInvoice },
-  { second: 17, snapshot: matchingLastItem },
+  ...draftTimes.map((second) => ({ second, snapshot: matchingDraft(second) })),
+  { second: partialInvoiceAtSecond, snapshot: partialInvoice },
+  { second: lastItemStartsAtSecond, snapshot: matchingLastItem },
   { second: selectionEndsAtSecond, snapshot: paymentReady },
 ];
 
