@@ -764,12 +764,14 @@ summary {
   }
 
   .scenario-field {
+    flex-wrap: wrap;
     justify-content: space-between;
+    row-gap: 6px;
   }
 
   .scenario-field select {
     min-width: 0;
-    width: min(64%, 240px);
+    width: min(100%, 240px);
   }
 
   .request-overview {

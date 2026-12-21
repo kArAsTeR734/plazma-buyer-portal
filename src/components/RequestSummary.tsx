@@ -26,7 +26,7 @@ export function RequestSummary({ scenario }: { scenario: Scenario }) {
       )}
       <div className="summary-document">
         <div className="summary-payment">
-          <span>Статус оплаты</span>
+          <span>{payment.heading}</span>
           <span className="status-pill" data-status={payment.status}>
             {payment.label}
           </span>

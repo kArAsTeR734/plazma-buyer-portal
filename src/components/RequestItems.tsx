@@ -161,25 +161,31 @@ function ItemsCards({ items, currency }: ItemsProps) {
                 {formatNumber(item.quantity)}&nbsp;{item.unit}
               </dd>
             </div>
-            {item.status === 'matched' && (
-              <>
-                <div>
-                  <dt>Цена за ед.</dt>
-                  <dd>{formatMoney(item.unitPriceKopecks, currency)}</dd>
-                </div>
-                <div>
-                  <dt>Сумма</dt>
-                  <dd className="line-total">
-                    {formatMoney(item.lineTotalKopecks, currency)}
-                  </dd>
-                </div>
-                {item.shippingEta && (
-                  <div>
-                    <dt>Отгрузка</dt>
-                    <dd>{item.shippingEta}</dd>
-                  </div>
+            <div>
+              <dt>Цена за ед.</dt>
+              <dd>
+                {item.status === 'matched' ? (
+                  formatMoney(item.unitPriceKopecks, currency)
+                ) : (
+                  <MissingValue label="Цена не указана" />
                 )}
-              </>
+              </dd>
+            </div>
+            <div>
+              <dt>Сумма</dt>
+              <dd className="line-total">
+                {item.status === 'matched' ? (
+                  formatMoney(item.lineTotalKopecks, currency)
+                ) : (
+                  <MissingValue label="Сумма не указана" />
+                )}
+              </dd>
+            </div>
+            {item.status === 'matched' && item.shippingEta && (
+              <div>
+                <dt>Отгрузка</dt>
+                <dd>{item.shippingEta}</dd>
+              </div>
             )}
           </dl>
         </li>
