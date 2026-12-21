@@ -46,6 +46,8 @@ npx playwright install chromium
 npm test
 ```
 
+Файлы PDF входят в репозиторий. Чтобы пересобрать их после изменения сценариев, установите Chromium командой выше и выполните `node scripts/generate-materials.ts`. Проверка содержимого `node --test scripts/check-materials.ts` использует `pdfinfo` и `pdftotext` из Poppler.
+
 ## Публикация на Vercel
 
 1. Отправьте актуальный код в ветку `main` репозитория GitHub.
