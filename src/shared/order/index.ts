@@ -53,9 +53,10 @@ const invoicePaymentLabels: Readonly<Record<InvoicePaymentStatus, string>> = {
 };
 
 export type Payment =
-  | { status: 'not-issued'; label: string }
+  | { status: 'not-issued'; heading: string; label: string }
   | {
       status: InvoicePaymentStatus;
+      heading: string;
       label: string;
       invoiceNumber: string;
       note: string;
@@ -95,9 +96,16 @@ type ScenarioDefinition = Pick<
   outstandingStatuses?: Readonly<Partial<Record<number, UnmatchedItemStatus>>>;
 };
 
+const notIssuedInvoice: Payment = {
+  status: 'not-issued',
+  heading: 'Счёт',
+  label: 'Счёт ещё не выставлен',
+};
+
 function issuedInvoice(status: InvoicePaymentStatus): Payment {
   return {
     status,
+    heading: 'Статус оплаты',
     label: invoicePaymentLabels[status],
     invoiceNumber: order.invoice.number,
     note: order.invoice.note,
@@ -187,7 +195,7 @@ const received = createScenario({
   label: 'Заявка получена',
   stage: 'received',
   nextStep: 'Компания начнёт подбор',
-  payment: { status: 'not-issued', label: 'Счёт готовится позднее' },
+  payment: notIssuedInvoice,
   filename: `order-${order.number}-received.pdf`,
   offerThroughId: 0,
 });
@@ -197,7 +205,7 @@ const matching = createScenario({
   label: 'Подбираем товары',
   stage: 'matching',
   nextStep: 'Компания продолжит подбор',
-  payment: { status: 'not-issued', label: 'Счёт ещё не выставлен' },
+  payment: notIssuedInvoice,
   filename: `order-${order.number}-matching.pdf`,
   offerThroughId: 4,
   outstandingStatuses: { 5: 'matching' },
@@ -207,7 +215,7 @@ const invoiceReady = createScenario({
   id: 'invoice-ready',
   label: 'Счёт готов',
   stage: 'matching',
-  nextStep: 'Можно скачать счёт, компания подберёт оставшуюся позицию',
+  nextStep: 'Можно скачать счёт. Компания продолжит подбор одной позиции',
   payment: issuedInvoice('unpaid'),
   filename: order.invoice.filename,
   offerThroughId: 9,

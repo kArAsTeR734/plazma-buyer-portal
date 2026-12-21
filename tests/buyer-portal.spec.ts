@@ -46,28 +46,43 @@ test('переключатель связывает показанный сце�
       id: 'invoice-ready',
       filename: 'invoice-demo.pdf',
       detail: 'Не оплачено',
+      invoiceHeading: 'Статус оплаты',
     },
     {
       id: 'received',
       filename: 'order-853933-received.pdf',
       detail: 'Цены ещё уточняются',
+      invoiceHeading: 'Счёт',
     },
     {
       id: 'matching',
       filename: 'order-853933-matching.pdf',
       detail: '54 734 ₽',
+      invoiceHeading: 'Счёт',
     },
     {
       id: 'payment-processing',
       filename: 'invoice-demo-processing.pdf',
       detail: 'Платёж обрабатывается',
+      invoiceHeading: 'Статус оплаты',
     },
-    { id: 'paid', filename: 'invoice-demo-paid.pdf', detail: 'Оплачено' },
+    {
+      id: 'paid',
+      filename: 'invoice-demo-paid.pdf',
+      detail: 'Оплачено',
+      invoiceHeading: 'Статус оплаты',
+    },
   ];
 
-  for (const { id, filename, detail } of cases) {
+  for (const { id, filename, detail, invoiceHeading } of cases) {
     await select.selectOption(id);
-    await expect(main.getByText(detail, { exact: true }).first()).toBeVisible();
+    await expect(main.getByText(detail, { exact: true })).toBeVisible();
+    await expect(main.getByText(invoiceHeading, { exact: true })).toBeVisible();
+    if (invoiceHeading === 'Счёт') {
+      await expect(
+        main.getByText('Счёт ещё не выставлен', { exact: true }),
+      ).toBeVisible();
+    }
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
@@ -85,17 +100,21 @@ test('переключатель связывает показанный сце�
   await expect(
     page.getByText('Итог по подобранным позициям', { exact: true }),
   ).toBeVisible();
-  await expect(page.getByText('Нет в наличии', { exact: true })).toBeVisible();
+  await expect(
+    main
+      .getByRole('row', { name: /Тройник DN160\/110 45°/ })
+      .getByText('Нет в наличии', { exact: true }),
+  ).toBeVisible();
   await page.reload();
   await expect(select).toHaveValue('paid');
   await page.goBack();
   await expect(select).toHaveValue('payment-processing');
 });
 
-test('на узком экране обе товарные строки читаются целиком', async ({
+test('на узком экране читаются наименования и характеристики позиций', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/');
 
   await expect(
@@ -111,6 +130,17 @@ test('на узком экране обе товарные строки чита
   await expect(
     page.getByRole('link', { name: 'Скачать заявку PDF' }),
   ).toBeVisible();
+  const unmatchedItem = page.getByRole('listitem').filter({
+    has: page.getByRole('heading', { name: 'Тройник DN160/110 45°' }),
+  });
+  await expect(
+    unmatchedItem.getByText('Цена за ед.', { exact: true }),
+  ).toBeVisible();
+  await expect(unmatchedItem.getByText('Сумма', { exact: true })).toBeVisible();
+
+  await page
+    .getByRole('combobox', { name: 'Сценарий демо' })
+    .selectOption('payment-processing');
   const hasHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
   );

@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { formatMoney } from '../src/shared/format.ts';
 import {
   getScenario,
   itemStatusLabels,
@@ -22,15 +23,6 @@ function escapeHtml(text: string): string {
     .replaceAll('>', '&gt;');
 }
 
-function formatPrice(kopecks: number, currency: string): string {
-  return new Intl.NumberFormat('ru-RU', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: kopecks % 100 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(kopecks / 100);
-}
-
 function renderItem(
   item: OrderItem,
   hasOffers: boolean,
@@ -40,8 +32,8 @@ function renderItem(
   const details = offer
     ? [offer.supplierSku, offer.shippingEta].filter(Boolean).join(' · ')
     : '';
-  const price = offer ? formatPrice(offer.unitPriceKopecks, currency) : '';
-  const amount = offer ? formatPrice(offer.lineTotalKopecks, currency) : '';
+  const price = offer ? formatMoney(offer.unitPriceKopecks, currency) : '';
+  const amount = offer ? formatMoney(offer.lineTotalKopecks, currency) : '';
 
   return `<tr>
     <td class="number">${item.id}</td>
@@ -81,7 +73,7 @@ function renderDocument(scenario: Scenario): string {
     ? payment.note
     : 'Учебный документ. Не для реальных платежей.';
   const hasOffers = matchedCount > 0;
-  const total = hasOffers ? formatPrice(totalKopecks, currency) : '';
+  const total = hasOffers ? formatMoney(totalKopecks, currency) : '';
 
   return `<!doctype html>
 <html lang="ru">
@@ -100,7 +92,7 @@ function renderDocument(scenario: Scenario): string {
         <dd>${stageLabel}</dd>
       </div>
       <div>
-        <dt>Статус оплаты</dt>
+        <dt>${payment.heading}</dt>
         <dd>${payment.label}</dd>
       </div>
       <div class="next-step">

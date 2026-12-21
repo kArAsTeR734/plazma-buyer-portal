@@ -37,7 +37,10 @@ test('исходный учебный счёт скачивается без и�
 
 test('полученная заявка содержит все позиции без предложений и цен', () => {
   const content = pdfText('order-853933-received.pdf');
-  assert.match(content, /Заявка получена/u);
+  assert.match(
+    content,
+    /Этап заявки Счёт Заявка получена Счёт ещё не выставлен/u,
+  );
   assert.match(content, /Подобрано 0 из 10/u);
   assert.match(
     content,
@@ -51,7 +54,10 @@ test('полученная заявка содержит все позиции �
 
 test('заявка в подборе показывает четыре предложения и предварительный итог', () => {
   const content = pdfText('order-853933-matching.pdf');
-  assert.match(content, /Подбираем товары/u);
+  assert.match(
+    content,
+    /Этап заявки Счёт Подбираем товары Счёт ещё не выставлен/u,
+  );
   assert.match(content, /Подобрано 4 из 10/u);
   assert.equal(content.match(/Подобрана/gu)?.length, 4);
   assert.equal(content.match(/В подборе/gu)?.length, 1);
@@ -73,8 +79,9 @@ for (const [filename, paymentStatus] of [
   test(`учебный счёт отражает статус «${paymentStatus}» и завершённый подбор`, () => {
     const content = pdfText(filename);
     assert.match(content, /Учебный счёт DEMO-853933/u);
-    assert.match(content, /Подбор завершён/u);
-    assert.ok(content.includes(paymentStatus));
+    assert.ok(
+      content.includes(`Статус оплаты Подбор завершён ${paymentStatus}`),
+    );
     assert.match(content, /Подобрано 9 из 10/u);
     assert.equal(content.match(/Подобрана/gu)?.length, 9);
     assert.match(
