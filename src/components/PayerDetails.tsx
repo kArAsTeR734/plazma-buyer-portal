@@ -1,6 +1,6 @@
-import type { Scenario } from '../shared/order';
+import type { OrderSnapshot } from '../shared/order';
 
-export function PayerDetails({ payer }: { payer: Scenario['payer'] }) {
+export function PayerDetails({ payer }: { payer: OrderSnapshot['payer'] }) {
   return (
     <details className="payer-details">
       <summary>Реквизиты плательщика</summary>

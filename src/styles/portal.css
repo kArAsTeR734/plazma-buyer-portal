@@ -49,7 +49,6 @@ strong {
 
 a,
 button,
-select,
 summary {
   touch-action: manipulation;
   -webkit-tap-highlight-color: #244cb82a;
@@ -97,8 +96,6 @@ summary {
   display: flex;
   min-height: 72px;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
 }
 
 .portal-name {
@@ -135,33 +132,6 @@ summary {
   background: currentColor;
   box-shadow: 0 4px currentColor;
   content: '';
-}
-
-.scenario-field {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.scenario-field select {
-  max-width: 100%;
-  min-width: 228px;
-  min-height: 44px;
-  border: 1px solid #d5dadf;
-  border-radius: 8px;
-  padding: 8px 11px;
-  color: var(--ink);
-  background-color: var(--canvas);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.scenario-field select:hover {
-  border-color: #8b9cbb;
 }
 
 .request-page {
@@ -310,6 +280,7 @@ summary {
 }
 
 .next-step__content {
+  flex: 1;
   min-width: 0;
 }
 
@@ -321,6 +292,54 @@ summary {
 
 .next-step p {
   font-size: 15px;
+}
+
+.selection-progress {
+  display: grid;
+  gap: 6px;
+  margin-block-start: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.selection-progress__counts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 12px;
+}
+
+.selection-progress__counts strong {
+  color: var(--ink);
+}
+
+.selection-progress progress {
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #dce5ff;
+  overflow: hidden;
+}
+
+.selection-progress progress::-webkit-progress-bar {
+  background: #dce5ff;
+}
+
+.selection-progress progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.selection-progress progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.selection-progress p {
+  font-size: inherit;
 }
 
 .demo-payment {
@@ -410,13 +429,6 @@ summary {
 
 .summary-payment > span:first-child {
   color: #d8e2f6;
-}
-
-.summary-document__name {
-  margin-block-start: 5px;
-  font-size: 14px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 .download-link {
@@ -805,21 +817,7 @@ summary {
   }
 
   .portal-header__inner {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding-block: 12px;
-  }
-
-  .scenario-field {
-    flex-wrap: wrap;
-    justify-content: space-between;
-    row-gap: 6px;
-  }
-
-  .scenario-field select {
-    min-width: 0;
-    width: min(100%, 240px);
+    min-height: 60px;
   }
 
   .progress-panel,

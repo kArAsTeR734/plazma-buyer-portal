@@ -52,24 +52,37 @@ test('полученная заявка содержит все позиции �
   assert.doesNotMatch(content, /₽|Sinikon/u);
 });
 
-test('заявка в подборе показывает четыре предложения и предварительный итог', () => {
-  const content = pdfText('order-853933-matching.pdf');
-  assert.match(
-    content,
-    /Этап заявки Счёт Подбираем товары Счёт ещё не выставлен/u,
-  );
-  assert.match(content, /Подобрано 4 из 10/u);
-  assert.equal(content.match(/Подобрана/gu)?.length, 4);
-  assert.equal(content.match(/В подборе/gu)?.length, 1);
-  assert.equal(content.match(/Ожидает подбора/gu)?.length, 5);
-  assert.match(content, /Труба ПВХ Sinikon DN110×3,2 SN4, 3000 мм/u);
-  assert.match(content, /2 038 ₽\s+16 304 ₽/u);
-  assert.match(content, /Предварительный итог\s+54 734 ₽/u);
-  assert.match(
-    content,
-    /Сумма может измениться после подбора оставшихся позиций/u,
-  );
-  assert.doesNotMatch(content, /131 786 ₽|DEMO-009/u);
+test('первая партия в подборе без цен', () => {
+  const content = pdfText('order-853933-matching-0.pdf');
+  assert.match(content, /Подбираем товары Счёт ещё не выставлен/u);
+  assert.match(content, /Подобрано 0 из 10/u);
+  assert.equal(content.match(/В подборе/gu)?.length, 3);
+  assert.equal(content.match(/Ожидает подбора/gu)?.length, 7);
+  assert.doesNotMatch(content, /₽|Sinikon/u);
+});
+
+for (const [matched, total] of [
+  [3, '50 184 ₽'],
+  [6, '64 324 ₽'],
+] as const) {
+  test(`после подбора ${matched} позиций PDF показывает предварительный итог`, () => {
+    const content = pdfText(`order-853933-matching-${matched}.pdf`);
+    assert.match(content, /Подбираем товары Счёт ещё не выставлен/u);
+    assert.ok(content.includes(`Подобрано ${matched} из 10`));
+    assert.equal(content.match(/Подобрана/gu)?.length, matched);
+    assert.equal(content.match(/В подборе/gu)?.length, 3);
+    assert.match(content, /Труба ПВХ Sinikon DN110×3,2 SN4, 3000 мм/u);
+    assert.match(content, /2 038 ₽\s+16 304 ₽/u);
+    assert.ok(content.includes(`Предварительный итог ${total}`));
+  });
+}
+
+test('в счёте на девять позиций виден подбор последней строки', () => {
+  const content = pdfText('invoice-demo-partial.pdf');
+  assert.match(content, /Статус оплаты Подбираем товары Не оплачено/u);
+  assert.match(content, /Подобрано 9 из 10/u);
+  assert.match(content, /Тройник DN160\/110 45°\s+4 шт\.\s+В подборе/u);
+  assert.match(content, /Предварительный итог\s+131 786 ₽/u);
 });
 
 for (const [filename, stage, paymentStatus] of [
@@ -79,16 +92,20 @@ for (const [filename, stage, paymentStatus] of [
 ]) {
   test(`учебный счёт отражает статус «${paymentStatus}» и завершённый подбор`, () => {
     const content = pdfText(filename);
-    assert.match(content, /Учебный счёт DEMO-853933/u);
+    assert.match(content, /Учебный счёт/u);
+    assert.doesNotMatch(content, /DEMO-853933/u);
     assert.ok(content.includes(`Статус оплаты ${stage} ${paymentStatus}`));
-    assert.match(content, /Подобрано 9 из 10/u);
-    assert.equal(content.match(/Подобрана/gu)?.length, 9);
+    assert.match(content, /Подобрано 10 из 10/u);
+    assert.equal(content.match(/Подобрана/gu)?.length, 10);
     assert.match(
       content,
       /Клапан обратный DN110\s+2 шт\.\s+8 621 ₽\s+17 242 ₽/u,
     );
-    assert.match(content, /Тройник DN160\/110 45°\s+4 шт\.\s+Нет в наличии/u);
-    assert.match(content, /Итог по подобранным позициям\s+131 786 ₽/u);
+    assert.match(
+      content,
+      /Тройник DN160\/110 45°\s+4 шт\.\s+1 450 ₽\s+5 800 ₽\s+Подобрана/u,
+    );
+    assert.match(content, /Итог по подобранным позициям\s+137 586 ₽/u);
     assert.match(content, /ООО Учебный покупатель/u);
     assert.doesNotMatch(content, /Ожидает подбора|Итого к оплате/u);
   });

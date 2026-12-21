@@ -1,17 +1,17 @@
-import type { Scenario } from '../shared/order';
+import type { OrderSnapshot } from '../shared/order';
 import { formatMoney } from '../shared/format';
 
-export function RequestSummary({ scenario }: { scenario: Scenario }) {
+export function RequestSummary({ snapshot }: { snapshot: OrderSnapshot }) {
   const {
     currency,
     document,
     matchedCount,
     payment,
-    payer,
     totalKopecks,
     totalLabel,
     totalNote,
-  } = scenario;
+  } = snapshot;
+  const invoiceNote = payment.status === 'not-issued' ? null : payment.note;
 
   return (
     <section className="summary-panel" aria-labelledby="summary-heading">
@@ -35,19 +35,18 @@ export function RequestSummary({ scenario }: { scenario: Scenario }) {
           className="download-link"
           href={document.url}
           download={document.filename}
-          aria-describedby="document-name"
+          aria-describedby={invoiceNote ? 'invoice-note' : undefined}
         >
           <span className="download-icon" aria-hidden="true">
             ↓
           </span>
           Скачать заявку PDF
         </a>
-        <p className="summary-document__name" id="document-name" translate="no">
-          {document.label}
-        </p>
-        <p className="summary-note">
-          {payment.status === 'not-issued' ? payer.note : payment.note}
-        </p>
+        {invoiceNote && (
+          <p className="summary-note" id="invoice-note">
+            {invoiceNote}
+          </p>
+        )}
       </div>
     </section>
   );

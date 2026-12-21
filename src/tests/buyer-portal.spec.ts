@@ -12,10 +12,11 @@ async function downloadPdf(page: Page, filename: string) {
   return bytes;
 }
 
-test('покупатель видит исходную заявку и реквизиты плательщика', async ({
+test('покупатель видит полученную заявку и реквизиты плательщика', async ({
   page,
 }) => {
-  await page.goto('/?scenario=unknown');
+  await page.clock.install();
+  await page.goto('/');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     /Заявка\s+№\s*853933/,
@@ -23,8 +24,15 @@ test('покупатель видит исходную заявку и рекв�
   await expect(
     page.getByText('Предварительный итог', { exact: true }),
   ).toBeVisible();
-  await expect(page.getByText(/131[\s\u00a0]786[\s\u00a0]*₽/)).toBeVisible();
-  await expect(page.getByText('Не оплачено', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Цены ещё уточняются', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Компания начнёт подбор через [1-4]\sс/),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Счёт ещё не выставлен', { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole('row', { name: /Тройник DN160\/110 45°/ }),
   ).toHaveText(/Ожидает подбора/);
@@ -43,83 +51,86 @@ test('покупатель видит исходную заявку и рекв�
   ).toBeVisible();
 });
 
-test('переключатель связывает показанный сценарий и скачиваемый PDF', async ({
+test('подбор запускается автоматически, меняет строки, сумму и скачиваемый PDF', async ({
   page,
 }) => {
+  await page.clock.install();
   await page.goto('/');
-  const select = page.getByRole('combobox', { name: 'Сценарий демо' });
   const main = page.getByRole('main');
-  await expect(select).toHaveValue('invoice-ready');
-  await expect(select.getByRole('option')).toHaveText([
-    'Заявка получена',
-    'Подбираем товары',
-    'Счёт готов',
-    'Готово к оплате',
-  ]);
-
-  const cases = [
-    {
-      id: 'invoice-ready',
-      filename: 'invoice-demo.pdf',
-      detail: 'Не оплачено',
-      invoiceHeading: 'Статус оплаты',
-    },
-    {
-      id: 'received',
-      filename: 'order-853933-received.pdf',
-      detail: 'Цены ещё уточняются',
-      invoiceHeading: 'Счёт',
-    },
-    {
-      id: 'matching',
-      filename: 'order-853933-matching.pdf',
-      detail: '54 734 ₽',
-      invoiceHeading: 'Счёт',
-    },
-    {
-      id: 'payment-ready',
-      filename: 'invoice-demo-unpaid.pdf',
-      detail: 'Не оплачено',
-      invoiceHeading: 'Статус оплаты',
-    },
-  ];
-
-  for (const { id, filename, detail, invoiceHeading } of cases) {
-    await select.selectOption(id);
-    await expect(main.getByText(detail, { exact: true })).toBeVisible();
-    await expect(main.getByText(invoiceHeading, { exact: true })).toBeVisible();
-    if (invoiceHeading === 'Счёт') {
-      await expect(
-        main.getByText('Счёт ещё не выставлен', { exact: true }),
-      ).toBeVisible();
-    }
-
-    const bytes = await downloadPdf(page, filename);
-
-    if (id === 'invoice-ready') {
-      expect(bytes).toEqual(await readFile('task-data/invoice-demo.pdf'));
-    }
-  }
+  const stage = main.locator('[aria-current="step"]');
+  const progress = page.getByRole('progressbar', { name: 'Подбор товаров' });
+  const firstItem = page.getByRole('row', { name: /Труба НПВХ для наружной/ });
+  const lastItem = page.getByRole('row', { name: /Тройник DN160\/110 45°/ });
+  const pay = page.getByRole('button', { name: 'Оплатить в демо' });
 
   await expect(
-    page.getByText('Итог по подобранным позициям', { exact: true }),
+    stage.getByText('Заявка получена', { exact: true }),
+  ).toBeVisible();
+  await expect(progress).toHaveAttribute('value', '0');
+  await expect(pay).toHaveCount(0);
+  await downloadPdf(page, 'order-853933-received.pdf');
+
+  await page.clock.fastForward(4100);
+  await expect(
+    stage.getByText('Подбираем товары', { exact: true }),
+  ).toBeVisible();
+  await expect(firstItem.getByText('В подборе', { exact: true })).toBeVisible();
+  await downloadPdf(page, 'order-853933-matching-0.pdf');
+
+  await page.clock.fastForward(3000);
+  await expect(firstItem.getByText('Подобрана', { exact: true })).toBeVisible();
+  await expect(progress).toHaveAttribute('value', '3');
+  await expect(main.getByText('50 184 ₽', { exact: true })).toBeVisible();
+  await downloadPdf(page, 'order-853933-matching-3.pdf');
+
+  await page.clock.fastForward(3000);
+  await expect(progress).toHaveAttribute('value', '6');
+  await expect(main.getByText('64 324 ₽', { exact: true })).toBeVisible();
+  await downloadPdf(page, 'order-853933-matching-6.pdf');
+
+  await page.clock.fastForward(3000);
+  await expect(progress).toHaveAttribute('value', '9');
+  await expect(main.getByText('131 786 ₽', { exact: true })).toBeVisible();
+  await expect(
+    lastItem.getByText('Ожидает подбора', { exact: true }),
   ).toBeVisible();
   await expect(
-    main
-      .getByRole('row', { name: /Тройник DN160\/110 45°/ })
-      .getByText('Нет в наличии', { exact: true }),
+    main.getByText('Учебный счёт. Не для реальных платежей.', { exact: true }),
   ).toBeVisible();
+  await expect(main.getByText(/Учебный счёт DEMO-/)).toHaveCount(0);
+  const original = await downloadPdf(page, 'invoice-demo.pdf');
+  expect(original).toEqual(await readFile('task-data/invoice-demo.pdf'));
+
+  await page.clock.fastForward(4000);
+  await expect(lastItem.getByText('В подборе', { exact: true })).toBeVisible();
+  await expect(progress).toHaveAttribute('value', '9');
+  await expect(pay).toHaveCount(0);
+  await downloadPdf(page, 'invoice-demo-partial.pdf');
+
+  await page.clock.fastForward(4000);
+  await expect(
+    stage.getByText('Подбор завершён', { exact: true }),
+  ).toBeVisible();
+  await expect(lastItem.getByText('Подобрана', { exact: true })).toBeVisible();
+  await expect(
+    main.getByText('Итог по подобранным позициям', { exact: true }),
+  ).toBeVisible();
+  await expect(main.getByText('137 586 ₽', { exact: true })).toBeVisible();
+  await expect(pay).toBeEnabled();
+  await downloadPdf(page, 'invoice-demo-unpaid.pdf');
+
   await page.reload();
-  await expect(select).toHaveValue('payment-ready');
-  await page.goBack();
-  await expect(select).toHaveValue('matching');
+  await expect(
+    stage.getByText('Заявка получена', { exact: true }),
+  ).toBeVisible();
 });
 
 test('демо-оплата движется по шкале и обновляет скачиваемый счёт', async ({
   page,
 }) => {
   await page.clock.install();
-  await page.goto('/?scenario=payment-ready');
+  await page.goto('/');
+  await page.clock.fastForward(22000);
 
   const progress = page.getByRole('region', { name: 'Обработка заявки' });
   const stage = progress.locator('[aria-current="step"]');
@@ -150,36 +161,20 @@ test('демо-оплата движется по шкале и обновляе
   ).toBeVisible();
   await expect(summary.getByText('Оплачено', { exact: true })).toBeVisible();
   await downloadPdf(page, 'invoice-demo-paid.pdf');
-
-  const select = page.getByRole('combobox', { name: 'Сценарий демо' });
-  await select.selectOption('received');
-  await select.selectOption('payment-ready');
-  await pay.click();
-  await expect(stage.getByText('Оплата', { exact: true })).toBeVisible();
-  await select.selectOption('received');
-  await select.selectOption('payment-ready');
-  await page.clock.fastForward(3000);
   await expect(
-    stage.getByText('Подбор завершён', { exact: true }),
-  ).toBeVisible();
-  await expect(pay).toBeEnabled();
+    progress.getByRole('button', { name: 'Платёж подтверждён' }),
+  ).toBeDisabled();
 });
 
 test('на узком экране читаются наименования и характеристики позиций', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
   await page.goto('/');
 
   await expect(
     page.getByText('Муфта DN110', { exact: true }).filter({ visible: true }),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByText('Муфта ПВХ соединительная для наружной канализации DN110', {
-        exact: true,
-      })
-      .filter({ visible: true }),
   ).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Скачать заявку PDF' }),
@@ -192,9 +187,14 @@ test('на узком экране читаются наименования и 
   ).toBeVisible();
   await expect(unmatchedItem.getByText('Сумма', { exact: true })).toBeVisible();
 
-  await page
-    .getByRole('combobox', { name: 'Сценарий демо' })
-    .selectOption('payment-ready');
+  await page.clock.fastForward(22000);
+  await expect(
+    page
+      .getByText('Муфта ПВХ соединительная для наружной канализации DN110', {
+        exact: true,
+      })
+      .filter({ visible: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Оплатить в демо' }),
   ).toBeVisible();

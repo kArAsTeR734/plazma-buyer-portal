@@ -1,13 +1,5 @@
 import order from '../../../task-data/order.json' with { type: 'json' };
 
-export type ScenarioId =
-  | 'received'
-  | 'matching'
-  | 'invoice-ready'
-  | 'payment-ready'
-  | 'payment-processing'
-  | 'paid';
-
 export type ProcessingStage =
   'received' | 'matching' | 'complete' | 'payment' | 'payment-complete';
 
@@ -66,20 +58,16 @@ export type Payment =
       status: InvoicePaymentStatus;
       heading: string;
       label: string;
-      invoiceNumber: string;
       note: string;
     };
 
-export type ScenarioDocument = {
-  kind: 'request' | 'invoice';
-  label: string;
+type OrderDocument = {
   filename: string;
   url: string;
+  original: boolean;
 };
 
-export type Scenario = {
-  id: ScenarioId;
-  label: string;
+export type OrderSnapshot = {
   stage: ProcessingStage;
   nextStep: string;
   number: string;
@@ -92,16 +80,17 @@ export type Scenario = {
   totalLabel: string;
   totalNote: string | null;
   payment: Payment;
-  document: ScenarioDocument;
+  document: OrderDocument;
 };
 
-type ScenarioDefinition = Pick<
-  Scenario,
-  'id' | 'label' | 'stage' | 'nextStep' | 'payment'
+type SnapshotDefinition = Pick<
+  OrderSnapshot,
+  'stage' | 'nextStep' | 'payment'
 > & {
   filename: string;
-  offerThroughId: number;
-  outstandingStatuses?: Readonly<Partial<Record<number, UnmatchedItemStatus>>>;
+  matched: number;
+  matching?: number;
+  originalDocument?: boolean;
 };
 
 const notIssuedInvoice: Payment = {
@@ -115,32 +104,50 @@ function issuedInvoice(status: InvoicePaymentStatus): Payment {
     status,
     heading: 'Статус оплаты',
     label: invoicePaymentLabels[status],
-    invoiceNumber: order.invoice.number,
     note: order.invoice.note,
   };
 }
 
-function createScenario({
+// The supplied fixture ends at nine prices. This offer is only for the final demo stages.
+const lastDemoOffer = {
+  supplierName: 'Тройник ПВХ переходной DN160×110, 45°',
+  supplierSku: 'DEMO-010',
+  unitPriceKopecks: 145000,
+  shippingEta: '5-7 рабочих дней после оплаты',
+};
+
+function createSnapshot({
   filename,
-  offerThroughId,
-  outstandingStatuses,
+  matched,
+  matching = 0,
+  originalDocument = false,
   ...definition
-}: ScenarioDefinition): Scenario {
-  const items = order.items.map((source): OrderItem => {
+}: SnapshotDefinition): OrderSnapshot {
+  const items = order.items.map((source, index): OrderItem => {
     const { id, clientName, quantity, unit } = source;
     const requested = { id, clientName, quantity, unit };
 
-    if (source.status !== 'matched' || id > offerThroughId) {
-      return { ...requested, status: outstandingStatuses?.[id] ?? 'pending' };
+    if (index >= matched) {
+      return {
+        ...requested,
+        status: index < matched + matching ? 'matching' : 'pending',
+      };
     }
 
+    const offer =
+      source.id === 10 && source.status === 'pending'
+        ? {
+            ...lastDemoOffer,
+            lineTotalKopecks: quantity * lastDemoOffer.unitPriceKopecks,
+          }
+        : source;
     const {
       supplierName,
       supplierSku,
       unitPriceKopecks,
       lineTotalKopecks,
       shippingEta,
-    } = source;
+    } = offer;
 
     if (
       supplierName === null ||
@@ -165,15 +172,10 @@ function createScenario({
   const isSelectionComplete = items.every(
     ({ status }) => status === 'matched' || status === 'unavailable',
   );
-  const { payment } = definition;
-  const document: ScenarioDocument = {
-    kind: payment.status === 'not-issued' ? 'request' : 'invoice',
-    label:
-      payment.status === 'not-issued'
-        ? 'PDF заявки'
-        : `Учебный счёт ${payment.invoiceNumber}`,
+  const document: OrderDocument = {
     filename,
     url: `/materials/${filename}`,
+    original: originalDocument,
   };
   const preliminaryNote =
     matchedItems.length === 0
@@ -200,89 +202,91 @@ function createScenario({
   };
 }
 
-const received = createScenario({
-  id: 'received',
-  label: 'Заявка получена',
+export const received = createSnapshot({
   stage: 'received',
   nextStep: 'Компания начнёт подбор',
   payment: notIssuedInvoice,
   filename: `order-${order.number}-received.pdf`,
-  offerThroughId: 0,
+  matched: 0,
 });
 
-const matching = createScenario({
-  id: 'matching',
-  label: 'Подбираем товары',
-  stage: 'matching',
-  nextStep: 'Компания продолжит подбор',
-  payment: notIssuedInvoice,
-  filename: `order-${order.number}-matching.pdf`,
-  offerThroughId: 4,
-  outstandingStatuses: { 5: 'matching' },
-});
+function matchingBatch(matched: number, matching: number) {
+  return createSnapshot({
+    stage: 'matching',
+    nextStep: 'Компания подбирает товары для заявки',
+    payment: notIssuedInvoice,
+    filename: `order-${order.number}-matching-${matched}.pdf`,
+    matched,
+    matching,
+  });
+}
 
-const invoiceReady = createScenario({
-  id: 'invoice-ready',
-  label: 'Счёт готов',
+const partialInvoice = createSnapshot({
   stage: 'matching',
-  nextStep: 'Можно скачать счёт. Компания продолжит подбор одной позиции',
+  nextStep: 'Девять позиций подобраны. Осталась одна позиция',
   payment: issuedInvoice('unpaid'),
   filename: order.invoice.filename,
-  offerThroughId: 9,
+  originalDocument: true,
+  matched: 9,
 });
 
-const completedSelection = {
-  offerThroughId: 9,
-  outstandingStatuses: { 10: 'unavailable' },
-} satisfies Pick<ScenarioDefinition, 'offerThroughId' | 'outstandingStatuses'>;
+const matchingLastItem = createSnapshot({
+  stage: 'matching',
+  nextStep: 'Компания подбирает товар для последней позиции',
+  payment: issuedInvoice('unpaid'),
+  filename: 'invoice-demo-partial.pdf',
+  matched: 9,
+  matching: 1,
+});
 
-const paymentReady = createScenario({
-  ...completedSelection,
-  id: 'payment-ready',
-  label: 'Готово к оплате',
+const paymentReady = createSnapshot({
   stage: 'complete',
   nextStep: 'Счёт готов. Можно запустить учебную оплату',
   payment: issuedInvoice('unpaid'),
   filename: 'invoice-demo-unpaid.pdf',
+  matched: order.items.length,
 });
 
-export const paymentProcessing = createScenario({
-  ...completedSelection,
-  id: 'payment-processing',
-  label: 'Платёж обрабатывается',
+export const paymentProcessing = createSnapshot({
   stage: 'payment',
   nextStep: 'Компания проверяет платёж. Это займёт несколько секунд',
   payment: issuedInvoice('processing'),
   filename: 'invoice-demo-processing.pdf',
+  matched: order.items.length,
 });
 
-export const paid = createScenario({
-  ...completedSelection,
-  id: 'paid',
-  label: 'Оплачено',
+export const paid = createSnapshot({
   stage: 'payment-complete',
-  nextStep: 'Компания готовит подобранные товары к отгрузке',
+  nextStep: 'Платёж подтверждён. Можно скачать заявку с обновлённым счётом',
   payment: issuedInvoice('paid'),
   filename: 'invoice-demo-paid.pdf',
+  matched: order.items.length,
 });
 
-export const demoScenarios: readonly Scenario[] = [
-  received,
-  matching,
-  invoiceReady,
-  paymentReady,
+export const selectionStartsAtSecond = 4;
+export const selectionEndsAtSecond = 21;
+
+const selectionTimeline = [
+  { second: 0, snapshot: received },
+  { second: selectionStartsAtSecond, snapshot: matchingBatch(0, 3) },
+  { second: 7, snapshot: matchingBatch(3, 3) },
+  { second: 10, snapshot: matchingBatch(6, 3) },
+  { second: 13, snapshot: partialInvoice },
+  { second: 17, snapshot: matchingLastItem },
+  { second: selectionEndsAtSecond, snapshot: paymentReady },
 ];
 
-export const documentScenarios: readonly Scenario[] = [
-  ...demoScenarios,
+export const documentSnapshots: readonly OrderSnapshot[] = [
+  ...selectionTimeline.map(({ snapshot }) => snapshot),
   paymentProcessing,
   paid,
 ];
 
-export function getDemoScenario(id: string | null): Scenario {
-  if (id === paymentProcessing.id || id === paid.id) {
-    return paymentReady;
+export function getSelectionSnapshot(elapsedSeconds: number): OrderSnapshot {
+  let current = received;
+  for (const { second, snapshot } of selectionTimeline) {
+    if (second > elapsedSeconds) break;
+    current = snapshot;
   }
-
-  return demoScenarios.find((scenario) => scenario.id === id) ?? invoiceReady;
+  return current;
 }

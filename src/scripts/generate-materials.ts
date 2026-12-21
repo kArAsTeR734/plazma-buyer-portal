@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { formatMoney } from '../shared/format.ts';
 import {
-  documentScenarios,
+  documentSnapshots,
   itemStatusLabels,
   processingStages,
   type OrderItem,
-  type Scenario,
+  type OrderSnapshot,
 } from '../shared/order/index.ts';
 
 const materials = new URL('../../public/materials/', import.meta.url);
@@ -48,10 +48,9 @@ function renderItem(
   </tr>`;
 }
 
-function renderDocument(scenario: Scenario): string {
+function renderDocument(snapshot: OrderSnapshot): string {
   const {
     currency,
-    document,
     items,
     matchedCount,
     nextStep,
@@ -63,12 +62,12 @@ function renderDocument(scenario: Scenario): string {
     totalKopecks,
     totalLabel,
     totalNote,
-  } = scenario;
+  } = snapshot;
   const stageLabel = processingStages.find(({ id }) => id === stage)?.label;
   const request = `Заявка № ${number}`;
   const invoice = payment.status !== 'not-issued';
-  const title = invoice ? document.label : request;
-  const reference = invoice ? request : document.label;
+  const title = invoice ? 'Учебный счёт' : request;
+  const reference = invoice ? request : 'PDF заявки';
   const note = invoice
     ? payment.note
     : 'Учебный документ. Не для реальных платежей.';
@@ -141,9 +140,9 @@ await mkdir(materials, { recursive: true });
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
-  for (const scenario of documentScenarios) {
-    const { filename } = scenario.document;
-    if (scenario.id === 'invoice-ready') {
+  for (const snapshot of documentSnapshots) {
+    const { filename, original } = snapshot.document;
+    if (original) {
       await copyFile(
         new URL(`../../task-data/${filename}`, import.meta.url),
         new URL(filename, materials),
@@ -151,7 +150,7 @@ try {
       continue;
     }
 
-    await page.setContent(renderDocument(scenario));
+    await page.setContent(renderDocument(snapshot));
     await page.pdf({
       path: fileURLToPath(new URL(filename, materials)),
       preferCSSPageSize: true,

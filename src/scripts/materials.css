@@ -44,8 +44,8 @@ h1 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 7pt 15pt;
-  margin-top: 14pt;
-  padding: 9pt 12pt;
+  margin-top: 10pt;
+  padding: 8pt 12pt;
   background: #edf4f7;
   break-inside: avoid;
 }
@@ -78,7 +78,7 @@ dd {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-top: 17pt;
+  margin-top: 12pt;
   margin-bottom: 5pt;
   break-after: avoid;
 }
@@ -106,7 +106,7 @@ tr {
 
 th,
 td {
-  padding: 3.25pt 4pt;
+  padding: 3pt 4pt;
   text-align: left;
   vertical-align: top;
 }
@@ -158,7 +158,7 @@ th {
   display: flex;
   justify-content: space-between;
   gap: 12pt;
-  margin-top: 12pt;
+  margin-top: 9pt;
   padding: 8pt 0;
   border-bottom: 0.6pt solid #d5dfe6;
   break-inside: avoid;
@@ -177,7 +177,7 @@ th {
 }
 
 footer {
-  padding-top: 8pt;
+  padding-top: 6pt;
   color: #475b70;
   font-size: 9pt;
   break-inside: avoid;
