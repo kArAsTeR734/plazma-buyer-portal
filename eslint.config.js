@@ -18,7 +18,7 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['*.config.{js,ts}', 'scripts/**/*.{js,mjs,ts}', 'tests/**/*.ts'],
+    files: ['*.config.{js,ts}', 'src/{scripts,tests}/**/*.{js,mjs,ts}'],
     languageOptions: { globals: globals.node },
   },
   prettier,

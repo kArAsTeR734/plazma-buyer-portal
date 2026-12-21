@@ -1,16 +1,16 @@
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { formatMoney } from '../src/shared/format.ts';
+import { formatMoney } from '../shared/format.ts';
 import {
-  getScenario,
+  documentScenarios,
   itemStatusLabels,
   processingStages,
-  scenarios,
-} from '../src/shared/order/index.ts';
-import type { OrderItem, Scenario } from '../src/shared/order/index.ts';
+  type OrderItem,
+  type Scenario,
+} from '../shared/order/index.ts';
 
-const materials = new URL('../public/materials/', import.meta.url);
+const materials = new URL('../../public/materials/', import.meta.url);
 const styles = await readFile(
   new URL('./materials.css', import.meta.url),
   'utf8',
@@ -138,20 +138,22 @@ function renderDocument(scenario: Scenario): string {
 
 await mkdir(materials, { recursive: true });
 
-const original = getScenario('invoice-ready').document.filename;
-await copyFile(
-  new URL(`../task-data/${original}`, import.meta.url),
-  new URL(original, materials),
-);
-
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
-  for (const scenario of scenarios) {
-    if (scenario.id === 'invoice-ready') continue;
+  for (const scenario of documentScenarios) {
+    const { filename } = scenario.document;
+    if (scenario.id === 'invoice-ready') {
+      await copyFile(
+        new URL(`../../task-data/${filename}`, import.meta.url),
+        new URL(filename, materials),
+      );
+      continue;
+    }
+
     await page.setContent(renderDocument(scenario));
     await page.pdf({
-      path: fileURLToPath(new URL(scenario.document.filename, materials)),
+      path: fileURLToPath(new URL(filename, materials)),
       preferCSSPageSize: true,
       printBackground: true,
       tagged: true,

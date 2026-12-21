@@ -48,6 +48,7 @@ strong {
 }
 
 a,
+button,
 select,
 summary {
   touch-action: manipulation;
@@ -208,7 +209,7 @@ summary {
 
 .progress-steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: auto 0;
   padding: 22px 0;
   list-style: none;
@@ -308,6 +309,10 @@ summary {
   line-height: 1;
 }
 
+.next-step__content {
+  min-width: 0;
+}
+
 .next-step h3 {
   margin-block-end: 2px;
   color: #23449e;
@@ -316,6 +321,42 @@ summary {
 
 .next-step p {
   font-size: 15px;
+}
+
+.demo-payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 12px;
+  margin-block-start: 10px;
+}
+
+.demo-payment button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  color: white;
+  background: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.demo-payment button:not([aria-disabled='true']):hover {
+  background: #193e9f;
+}
+
+.demo-payment button[aria-disabled='true'] {
+  color: #233c76;
+  background: #dce5ff;
+  cursor: default;
+}
+
+.demo-payment p {
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .summary-panel {
@@ -747,6 +788,13 @@ summary {
   }
 }
 
+@media (max-width: 840px) {
+  .request-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
 @media (max-width: 730px) {
   .page-shell {
     width: calc(100% - 32px);
@@ -774,11 +822,6 @@ summary {
     width: min(100%, 240px);
   }
 
-  .request-overview {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
   .progress-panel,
   .summary-panel {
     padding: 19px 16px;
@@ -799,5 +842,33 @@ summary {
 
   .request-items {
     margin-block-start: 25px;
+  }
+}
+
+@media (max-width: 560px) {
+  .progress-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding-block: 18px;
+  }
+
+  .progress-step {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    text-align: start;
+  }
+
+  .progress-step__marker {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  .progress-step:not(:last-child)::after {
+    inset-block-start: 29px;
+    inset-inline-start: 13px;
+    width: 2px;
+    height: calc(100% - 20px);
   }
 }

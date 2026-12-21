@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const materials = new URL('../public/materials/', import.meta.url);
+const materials = new URL('../../public/materials/', import.meta.url);
 
 function materialPath(filename: string): string {
   return fileURLToPath(new URL(filename, materials));
@@ -30,7 +30,7 @@ function pdfText(filename: string): string {
 test('исходный учебный счёт скачивается без изменений', async () => {
   const [download, original] = await Promise.all([
     readFile(materialPath('invoice-demo.pdf')),
-    readFile(new URL('../task-data/invoice-demo.pdf', import.meta.url)),
+    readFile(new URL('../../task-data/invoice-demo.pdf', import.meta.url)),
   ]);
   assert.deepEqual(download, original);
 });
@@ -72,16 +72,15 @@ test('заявка в подборе показывает четыре пред�
   assert.doesNotMatch(content, /131 786 ₽|DEMO-009/u);
 });
 
-for (const [filename, paymentStatus] of [
-  ['invoice-demo-processing.pdf', 'Платёж обрабатывается'],
-  ['invoice-demo-paid.pdf', 'Оплачено'],
+for (const [filename, stage, paymentStatus] of [
+  ['invoice-demo-unpaid.pdf', 'Подбор завершён', 'Не оплачено'],
+  ['invoice-demo-processing.pdf', 'Оплата', 'Платёж обрабатывается'],
+  ['invoice-demo-paid.pdf', 'Оплата завершена', 'Оплачено'],
 ]) {
   test(`учебный счёт отражает статус «${paymentStatus}» и завершённый подбор`, () => {
     const content = pdfText(filename);
     assert.match(content, /Учебный счёт DEMO-853933/u);
-    assert.ok(
-      content.includes(`Статус оплаты Подбор завершён ${paymentStatus}`),
-    );
+    assert.ok(content.includes(`Статус оплаты ${stage} ${paymentStatus}`));
     assert.match(content, /Подобрано 9 из 10/u);
     assert.equal(content.match(/Подобрана/gu)?.length, 9);
     assert.match(

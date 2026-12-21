@@ -1,9 +1,15 @@
 import order from '../../../task-data/order.json' with { type: 'json' };
 
 export type ScenarioId =
-  'received' | 'matching' | 'invoice-ready' | 'payment-processing' | 'paid';
+  | 'received'
+  | 'matching'
+  | 'invoice-ready'
+  | 'payment-ready'
+  | 'payment-processing'
+  | 'paid';
 
-export type ProcessingStage = 'received' | 'matching' | 'complete';
+export type ProcessingStage =
+  'received' | 'matching' | 'complete' | 'payment' | 'payment-complete';
 
 export const processingStages: readonly {
   id: ProcessingStage;
@@ -12,6 +18,8 @@ export const processingStages: readonly {
   { id: 'received', label: 'Заявка получена' },
   { id: 'matching', label: 'Подбираем товары' },
   { id: 'complete', label: 'Подбор завершён' },
+  { id: 'payment', label: 'Оплата' },
+  { id: 'payment-complete', label: 'Оплата завершена' },
 ];
 
 type UnmatchedItemStatus = 'pending' | 'matching' | 'unavailable';
@@ -154,7 +162,9 @@ function createScenario({
   });
 
   const matchedItems = items.filter((item) => item.status === 'matched');
-  const isComplete = definition.stage === 'complete';
+  const isSelectionComplete = items.every(
+    ({ status }) => status === 'matched' || status === 'unavailable',
+  );
   const { payment } = definition;
   const document: ScenarioDocument = {
     kind: payment.status === 'not-issued' ? 'request' : 'invoice',
@@ -182,10 +192,10 @@ function createScenario({
       (total, item) => total + item.lineTotalKopecks,
       0,
     ),
-    totalLabel: isComplete
+    totalLabel: isSelectionComplete
       ? 'Итог по подобранным позициям'
       : 'Предварительный итог',
-    totalNote: isComplete ? null : preliminaryNote,
+    totalNote: isSelectionComplete ? null : preliminaryNote,
     document,
   };
 }
@@ -221,37 +231,58 @@ const invoiceReady = createScenario({
   offerThroughId: 9,
 });
 
-const paymentProcessing = createScenario({
-  id: 'payment-processing',
-  label: 'Платёж обрабатывается',
-  stage: 'complete',
-  nextStep: 'Компания проверяет платёж',
-  payment: issuedInvoice('processing'),
-  filename: 'invoice-demo-processing.pdf',
+const completedSelection = {
   offerThroughId: 9,
   outstandingStatuses: { 10: 'unavailable' },
+} satisfies Pick<ScenarioDefinition, 'offerThroughId' | 'outstandingStatuses'>;
+
+const paymentReady = createScenario({
+  ...completedSelection,
+  id: 'payment-ready',
+  label: 'Готово к оплате',
+  stage: 'complete',
+  nextStep: 'Счёт готов. Можно запустить учебную оплату',
+  payment: issuedInvoice('unpaid'),
+  filename: 'invoice-demo-unpaid.pdf',
 });
 
-const paid = createScenario({
+export const paymentProcessing = createScenario({
+  ...completedSelection,
+  id: 'payment-processing',
+  label: 'Платёж обрабатывается',
+  stage: 'payment',
+  nextStep: 'Компания проверяет платёж. Это займёт несколько секунд',
+  payment: issuedInvoice('processing'),
+  filename: 'invoice-demo-processing.pdf',
+});
+
+export const paid = createScenario({
+  ...completedSelection,
   id: 'paid',
   label: 'Оплачено',
-  stage: 'complete',
+  stage: 'payment-complete',
   nextStep: 'Компания готовит подобранные товары к отгрузке',
   payment: issuedInvoice('paid'),
   filename: 'invoice-demo-paid.pdf',
-  offerThroughId: 9,
-  outstandingStatuses: { 10: 'unavailable' },
 });
 
-export const scenarios: readonly Scenario[] = [
+export const demoScenarios: readonly Scenario[] = [
   received,
   matching,
   invoiceReady,
+  paymentReady,
+];
+
+export const documentScenarios: readonly Scenario[] = [
+  ...demoScenarios,
   paymentProcessing,
   paid,
 ];
-export const defaultScenarioId: ScenarioId = invoiceReady.id;
 
-export function getScenario(id: string | null): Scenario {
-  return scenarios.find((scenario) => scenario.id === id) ?? invoiceReady;
+export function getDemoScenario(id: string | null): Scenario {
+  if (id === paymentProcessing.id || id === paid.id) {
+    return paymentReady;
+  }
+
+  return demoScenarios.find((scenario) => scenario.id === id) ?? invoiceReady;
 }

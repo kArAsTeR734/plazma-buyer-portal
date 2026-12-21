@@ -1,4 +1,4 @@
-import { scenarios, type ScenarioId } from '../shared/order';
+import { demoScenarios, type ScenarioId } from '../shared/order';
 
 type PortalHeaderProps = {
   scenarioId: ScenarioId;
@@ -26,7 +26,7 @@ export function PortalHeader({
             value={scenarioId}
             onChange={(event) => onScenarioChange(event.currentTarget.value)}
           >
-            {scenarios.map(({ id, label }) => (
+            {demoScenarios.map(({ id, label }) => (
               <option key={id} value={id}>
                 {label}
               </option>

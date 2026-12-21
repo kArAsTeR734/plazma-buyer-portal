@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react';
 import { PayerDetails } from '../components/PayerDetails';
 import { PortalHeader } from '../components/PortalHeader';
-import { ProcessingProgress } from '../components/ProcessingProgress';
-import { RequestItems } from '../components/RequestItems';
-import { RequestSummary } from '../components/RequestSummary';
-import { getScenario, processingStages } from '../shared/order';
+import { RequestDetails } from '../components/RequestDetails';
+import { getDemoScenario } from '../shared/order';
 
 function readScenarioId() {
   const params = new URLSearchParams(window.location.search);
-  return getScenario(params.get('scenario')).id;
+  return getDemoScenario(params.get('scenario')).id;
 }
 
 export function BuyerPortal() {
   const [scenarioId, setScenarioId] = useState(readScenarioId);
-  const scenario = getScenario(scenarioId);
+  const scenario = getDemoScenario(scenarioId);
 
   useEffect(() => {
     function restoreScenario() {
@@ -25,7 +23,7 @@ export function BuyerPortal() {
   }, []);
 
   function changeScenario(value: string) {
-    const nextId = getScenario(value).id;
+    const nextId = getDemoScenario(value).id;
 
     if (nextId === scenarioId) {
       return;
@@ -37,10 +35,6 @@ export function BuyerPortal() {
     setScenarioId(nextId);
   }
 
-  const stageLabel = processingStages.find(
-    ({ id }) => id === scenario.stage,
-  )?.label;
-
   return (
     <>
       <a className="skip-link" href="#request">
@@ -51,23 +45,7 @@ export function BuyerPortal() {
         <h1>
           Заявка <span translate="no">№ {scenario.number}</span>
         </h1>
-        <p className="visually-hidden" role="status">
-          {stageLabel}. Подобрано {scenario.matchedCount} из{' '}
-          {scenario.totalCount}. {scenario.payment.label}.
-        </p>
-        <div className="request-overview">
-          <ProcessingProgress
-            stage={scenario.stage}
-            nextStep={scenario.nextStep}
-          />
-          <RequestSummary scenario={scenario} />
-        </div>
-        <RequestItems
-          items={scenario.items}
-          matchedCount={scenario.matchedCount}
-          totalCount={scenario.totalCount}
-          currency={scenario.currency}
-        />
+        <RequestDetails key={scenario.id} initialScenario={scenario} />
         <PayerDetails payer={scenario.payer} />
       </main>
     </>

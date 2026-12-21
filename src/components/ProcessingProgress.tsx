@@ -1,13 +1,16 @@
+import type { ReactNode } from 'react';
 import { processingStages, type ProcessingStage } from '../shared/order';
 
 type ProcessingProgressProps = {
   stage: ProcessingStage;
   nextStep: string;
+  children?: ReactNode;
 };
 
 export function ProcessingProgress({
   stage,
   nextStep,
+  children,
 }: ProcessingProgressProps) {
   const currentStep = processingStages.findIndex(({ id }) => id === stage);
 
@@ -43,9 +46,10 @@ export function ProcessingProgress({
         <span className="next-step__arrow" aria-hidden="true">
           →
         </span>
-        <div>
+        <div className="next-step__content">
           <h3>Что дальше</h3>
           <p>{nextStep}</p>
+          {children}
         </div>
       </div>
     </section>

@@ -1,5 +1,16 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function downloadPdf(page: Page, filename: string) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Скачать заявку PDF' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe(filename);
+  const bytes = await readFile(await download.path());
+  expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
+  return bytes;
+}
 
 test('покупатель видит исходную заявку и реквизиты плательщика', async ({
   page,
@@ -38,8 +49,13 @@ test('переключатель связывает показанный сце�
   await page.goto('/');
   const select = page.getByRole('combobox', { name: 'Сценарий демо' });
   const main = page.getByRole('main');
-  const downloadLink = page.getByRole('link', { name: 'Скачать заявку PDF' });
   await expect(select).toHaveValue('invoice-ready');
+  await expect(select.getByRole('option')).toHaveText([
+    'Заявка получена',
+    'Подбираем товары',
+    'Счёт готов',
+    'Готово к оплате',
+  ]);
 
   const cases = [
     {
@@ -61,15 +77,9 @@ test('переключатель связывает показанный сце�
       invoiceHeading: 'Счёт',
     },
     {
-      id: 'payment-processing',
-      filename: 'invoice-demo-processing.pdf',
-      detail: 'Платёж обрабатывается',
-      invoiceHeading: 'Статус оплаты',
-    },
-    {
-      id: 'paid',
-      filename: 'invoice-demo-paid.pdf',
-      detail: 'Оплачено',
+      id: 'payment-ready',
+      filename: 'invoice-demo-unpaid.pdf',
+      detail: 'Не оплачено',
       invoiceHeading: 'Статус оплаты',
     },
   ];
@@ -84,13 +94,7 @@ test('переключатель связывает показанный сце�
       ).toBeVisible();
     }
 
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      downloadLink.click(),
-    ]);
-    expect(download.suggestedFilename()).toBe(filename);
-    const bytes = await readFile(await download.path());
-    expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
+    const bytes = await downloadPdf(page, filename);
 
     if (id === 'invoice-ready') {
       expect(bytes).toEqual(await readFile('task-data/invoice-demo.pdf'));
@@ -106,9 +110,59 @@ test('переключатель связывает показанный сце�
       .getByText('Нет в наличии', { exact: true }),
   ).toBeVisible();
   await page.reload();
-  await expect(select).toHaveValue('paid');
+  await expect(select).toHaveValue('payment-ready');
   await page.goBack();
-  await expect(select).toHaveValue('payment-processing');
+  await expect(select).toHaveValue('matching');
+});
+
+test('демо-оплата движется по шкале и обновляет скачиваемый счёт', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/?scenario=payment-ready');
+
+  const progress = page.getByRole('region', { name: 'Обработка заявки' });
+  const stage = progress.locator('[aria-current="step"]');
+  const summary = page.getByRole('region', {
+    name: 'Итог по подобранным позициям',
+  });
+  const pay = progress.getByRole('button', { name: 'Оплатить в демо' });
+  await expect(progress.getByRole('listitem')).toHaveCount(5);
+  await expect(
+    stage.getByText('Подбор завершён', { exact: true }),
+  ).toBeVisible();
+  await expect(summary.getByText('Не оплачено', { exact: true })).toBeVisible();
+
+  await pay.focus();
+  await pay.press('Enter');
+  await expect(stage.getByText('Оплата', { exact: true })).toBeVisible();
+  await expect(
+    progress.getByRole('button', { name: 'Обрабатываем платёж…' }),
+  ).toBeDisabled();
+  await expect(
+    summary.getByText('Платёж обрабатывается', { exact: true }),
+  ).toBeVisible();
+  await downloadPdf(page, 'invoice-demo-processing.pdf');
+
+  await page.clock.fastForward(3000);
+  await expect(
+    stage.getByText('Оплата завершена', { exact: true }),
+  ).toBeVisible();
+  await expect(summary.getByText('Оплачено', { exact: true })).toBeVisible();
+  await downloadPdf(page, 'invoice-demo-paid.pdf');
+
+  const select = page.getByRole('combobox', { name: 'Сценарий демо' });
+  await select.selectOption('received');
+  await select.selectOption('payment-ready');
+  await pay.click();
+  await expect(stage.getByText('Оплата', { exact: true })).toBeVisible();
+  await select.selectOption('received');
+  await select.selectOption('payment-ready');
+  await page.clock.fastForward(3000);
+  await expect(
+    stage.getByText('Подбор завершён', { exact: true }),
+  ).toBeVisible();
+  await expect(pay).toBeEnabled();
 });
 
 test('на узком экране читаются наименования и характеристики позиций', async ({
@@ -140,7 +194,10 @@ test('на узком экране читаются наименования и 
 
   await page
     .getByRole('combobox', { name: 'Сценарий демо' })
-    .selectOption('payment-processing');
+    .selectOption('payment-ready');
+  await expect(
+    page.getByRole('button', { name: 'Оплатить в демо' }),
+  ).toBeVisible();
   const hasHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
   );
